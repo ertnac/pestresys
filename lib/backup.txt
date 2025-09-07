@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'dart:io';
+
+import 'package:flutter_tflite/flutter_tflite.dart';
+import 'package:image_picker/image_picker.dart';
+
+
+class PestresysHomePage extends StatefulWidget {
+  const PestresysHomePage({super.key});
+
+  @override
+  State<PestresysHomePage> createState() => _PestresysHomePageState();
+}
+
+class _PestresysHomePageState extends State<PestresysHomePage> {
+
+  File? filePath;
+  String label = '';
+  double confidence = 0.0;
+
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+
+    _tfLiteInit();
+
+  }
+
+  @override
+  void dispose() {
+    // TODO: implement dispose
+    super.dispose();
+
+    Tflite.close();
+  }
+
+  Future<void> _tfLiteInit() async {
+    String? res = await Tflite.loadModel(
+      model: "assets/model.tflite",
+      labels: "assets/labels.txt",
+      numThreads: 1,
+      isAsset: true,
+      useGpuDelegate: false
+      );
+
+    print("Model loading status: $res");
+  }
+
+  //pick image from gallery or camera
+  pickImageGallery() async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+
+    if(image == null) return;
+    var imageMap = File(image.path);
+
+    setState(() {
+      filePath = imageMap;
+    });
+
+    var recognitions = await Tflite.runModelOnImage(
+      path: image.path,
+      imageMean: 0.0,
+      imageStd: 255.0,
+      numResults: 2,
+      threshold: 0.4,
+      asynch: true
+      );
+
+    if(recognitions == null){
+        print("No recognitions found");
+        return;
+    }
+
+    setState(() {
+
+      confidence = (recognitions[0]['confidence']) * 100.0;
+      label = recognitions[0]['label'].toString();
+    });
+
+  }
+
+  //capture image from camera
+
+
+  pickImageCamera() async {
+        final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(source: ImageSource.camera);
+
+    if(image == null) return;
+    var imageMap = File(image.path);
+
+    setState(() {
+      filePath = imageMap;
+    });
+
+    var recognitions = await Tflite.runModelOnImage(
+      path: image.path,
+      imageMean: 0.0,
+      imageStd: 255.0,
+      numResults: 2,
+      threshold: 0.4,
+      asynch: true
+      );
+
+    if(recognitions == null){
+        print("No recognitions found");
+        return;
+    }
+
+    setState(() {
+
+      confidence = (recognitions[0]['confidence']) * 100.0;
+      label = recognitions[0]['label'].toString();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Pestresys Home Page'),
+      ),
+    );
+  }
+}

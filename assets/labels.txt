@@ -1,0 +1,12 @@
+leaf-healthy
+leaf-high
+leaf-low
+leaf-moderate
+sitaw-healthy
+sitaw-high
+sitaw-low
+sitaw-moderate
+unknown1
+unknown2
+unknown3
+unknown4
